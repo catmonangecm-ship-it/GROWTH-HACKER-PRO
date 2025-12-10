@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Growth Hacker Pro 🚀</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;800&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            background-attachment: fixed;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+        
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+        
+        .glow { box-shadow: 0 0 20px rgba(139, 92, 246, 0.5); }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.5);
+        }
+        
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        }
+        
+        .card { transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-5px); }
+        
+        .tab-button { position: relative; transition: all 0.3s ease; }
+        .tab-button.active { color: #8b5cf6; }
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #8b5cf6;
+            border-radius: 3px;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s ease; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loader {
+            border: 3px solid rgba(139, 92, 246, 0.2);
+            border-top: 3px solid #8b5cf6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active { display: flex; }
+    </style>
+</head>
+<body>
+    
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center glow">
+                        <span class="text-2xl">🚀</span>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold orbitron bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                            GROWTH HACKER PRO
+                        </h1>
+                        <p class="text-xs text-gray-400">Viral Content Generator</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <!-- JERCAT Balance -->
+                    <div class="glass px-4 py-2 rounded-lg flex items-center gap-2">
+                        <span class="text-2xl">🪙</span>
+                        <div>
+                            <div class="text-xs text-gray-400">JERCAT</div>
+                            <div class="font-bold text-yellow-400" id="jercatBalance">0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Level -->
+                    <div class="glass px-4 py-2 rounded-lg flex items-center gap-2">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center font-bold orbitron" id="userLevel">1</div>
+                        <div>
+                            <div class="text-xs text-gray-400">Level</div>
+                            <div class="font-bold text-purple-400" id="userXP">0 XP</div>
+                        </div>
+                    </div>
+
+                    <!-- Wallet -->
+                    <button onclick="connectWallet()" id="walletBtn" class="btn-primary text-white px-4 py-2 rounded-lg font-semibold text-sm">
+                        🔌 <span id="walletText">Connect</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+
+        <!-- Stats Dashboard -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="card glass rounded-xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-4xl">🎬</span>
+                    <span class="text-xs bg-green-500 px-2 py-1 rounded">+12%</span>
+                </div>
+                <div class="text-3xl font-bold mb-2" id="totalVideos">0</div>
+                <div class="text-sm text-gray-400">Vidéos créées</div>
+            </div>
+
+            <div class="card glass rounded-xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-4xl">👁️</span>
+                    <span class="text-xs bg-green-500 px-2 py-1 rounded">+28%</span>
+                </div>
+                <div class="text-3xl font-bold mb-2" id="totalViews">0</div>
+                <div class="text-sm text-gray-400">Vues totales</div>
+            </div>
+
+            <div class="card glass rounded-xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-4xl">🎯</span>
+                    <span class="text-xs bg-yellow-500 px-2 py-1 rounded" id="viralityScore">0%</span>
+                </div>
+                <div class="text-3xl font-bold mb-2" id="viralVideos">0</div>
+                <div class="text-sm text-gray-400">Vidéos virales</div>
+            </div>
+
+            <div class="card glass rounded-xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-4xl">💎</span>
+                    <span class="text-xs bg-purple-500 px-2 py-1 rounded">🔥 <span id="currentStreak">0</span> jours</span>
+                </div>
+                <div class="text-3xl font-bold mb-2" id="totalPoints">0</div>
+                <div class="text-sm text-gray-400">Points</div>
+            </div>
+        </div>
+
+        <!-- XP Progress -->
+        <div class="glass rounded-xl p-6 mb-8">
+            <div class="flex justify-between mb-3">
+                <span class="font-bold">Level <span id="currentLevel">1</span> → <span id="nextLevel">2</span></span>
+                <span class="text-purple-400 font-bold"><span id="currentXP">0</span> / <span id="requiredXP">1000</span> XP</span>
+            </div>
+            <div class="w-full bg-gray-800 rounded-full h-4">
+                <div id="xpBar" class="bg-gradient-to-r from-purple-600 to-pink-500 h-4 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="glass rounded-xl p-2 mb-8">
+            <div class="flex gap-2 overflow-x-auto">
+                <button class="tab-button active px-6 py-3 rounded-lg font-semibold" onclick="switchTab('generator')">🎬 Générateur</button>
+                <button class="tab-button px-6 py-3 rounded-lg font-semibold" onclick="switchTab('trends')">📈 Tendances</button>
+                <button class="tab-button px-6 py-3 rounded-lg font-semibold" onclick="switchTab('analytics')">📊 Analytics</button>
+                <button class="tab-button px-6 py-3 rounded-lg font-semibold" onclick="switchTab('rewards')">🎮 Récompenses</button>
+                <button class="tab-button px-6 py-3 rounded-lg font-semibold" onclick="switchTab('marketplace')">🏪 Marketplace</button>
+            </div>
+        </div>
+
+        <!-- TAB: Générateur -->
+        <div id="tab-generator" class="tab-content active">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="card glass rounded-xl p-6">
+                    <h2 class="text-2xl font-bold mb-6">🤖 Générateur IA</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Type</label>
+                            <select id="contentType" class="w-full bg-gray-800 border border-purple-500 rounded-lg px-4 py-3">
+                                <option>📱 Short (30-60s)</option>
+                                <option>🎵 TikTok (15-60s)</option>
+                                <option>📸 Reel (30-90s)</option>
+                                <option>😂 Meme (15-30s)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Thématique</label>
+                            <input type="text" id="contentTheme" placeholder="Ex: Crypto, Gaming, Tech..." class="w-full bg-gray-800 border border-purple-500 rounded-lg px-4 py-3">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Ton</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button class="tone-btn bg-gray-800 hover:bg-purple-700 border border-purple-500 rounded-lg px-4 py-2 text-sm" onclick="selectTone(this, 'viral')">🔥 Viral</button>
+                                <button class="tone-btn bg-gray-800 hover:bg-purple-700 border border-purple-500 rounded-lg px-4 py-2 text-sm" onclick="selectTone(this, 'funny')">😂 Drôle</button>
+                                <button class="tone-btn bg-gray-800 hover:bg-purple-700 border border-purple-500 rounded-lg px-4 py-2 text-sm" onclick="selectTone(this, 'shocking')">😱 Choquant</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="generateIdeas()" class="btn-primary text-white px-6 py-4 rounded-lg font-bold">💡 10 Idées</button>
+                            <button onclick="generateVideo()" class="btn-gold text-white px-6 py-4 rounded-lg font-bold">🚀 Créer</button>
+                        </div>
+
+                        <button onclick="fastTrack()" class="w-full glass border-2 border-yellow-500 rounded-lg px-6 py-4 font-bold hover:bg-yellow-900">
+                            ⚡ FAST TRACK (10 vidéos)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="card glass rounded-xl p-6">
+                        <h3 class="text-lg font-bold mb-4">🎯 Viral Predictor</h3>
+                        <textarea id="ideaTest" placeholder="Testez votre idée..." class="w-full bg-gray-800 border border-purple-500 rounded-lg px-4 py-3 h-24 resize-none mb-3"></textarea>
+                        <button onclick="predictViral()" class="w-full btn-primary text-white px-4 py-3 rounded-lg font-semibold">Analyser</button>
+                        <div id="viralResult" class="mt-4" style="display:none;"></div>
+                    </div>
+
+                    <div class="card glass rounded-xl p-6">
+                        <h3 class="text-lg font-bold mb-4">📁 Templates</h3>
+                        <div class="space-y-2">
+                            <button onclick="useTemplate('top10')" class="w-full glass hover:bg-purple-900 rounded-lg px-4 py-3 text-left text-sm">🔟 Top 10</button>
+                            <button onclick="useTemplate('story')" class="w-full glass hover:bg-purple-900 rounded-lg px-4 py-3 text-left text-sm">📖 Story Time</button>
+                            <button onclick="useTemplate('tutorial')" class="w-full glass hover:bg-purple-900 rounded-lg px-4 py-3 text-left text-sm">🎓 Tutorial</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="generatedResults" class="mt-6"></div>
+        </div>
+
+        <!-- TAB: Tendances -->
+        <div id="tab-trends" class="tab-content">
+            <div class="card glass rounded-xl p-6">
+                <div class="flex justify-between mb-6">
+                    <h2 class="text-2xl font-bold">📈 Tendances Virales</h2>
+                    <button onclick="refreshTrends()" class="btn-primary text-white px-4 py-2 rounded-lg font-semibold">🔄 Actualiser</button>
+                </div>
+                <div id="trendsList" class="space-y-3">
+                    <div class="text-center py-8"><div class="loader mx-auto"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Analytics -->
+        <div id="tab-analytics" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="card glass rounded-xl p-6">
+                    <h3 class="text-lg font-bold mb-4">📊 Performance</h3>
+                    <canvas id="perfChart"></canvas>
+                </div>
+                <div class="card glass rounded-xl p-6">
+                    <h3 class="text-lg font-bold mb-4">🎯 Engagement</h3>
+                    <canvas id="engChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Récompenses -->
+        <div id="tab-rewards" class="tab-content">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="card glass rounded-xl p-6 text-center">
+                    <div class="text-4xl mb-2">🎬</div>
+                    <div class="font-bold">Première Vidéo</div>
+                    <div class="text-xs text-gray-400 mt-1">+50 XP</div>
+                </div>
+                <div class="card glass rounded-xl p-6 text-center">
+                    <div class="text-4xl mb-2">🔥</div>
+                    <div class="font-bold">Premier Viral</div>
+                    <div class="text-xs text-gray-400 mt-1">+100 XP</div>
+                </div>
+                <div class="card glass rounded-xl p-6 text-center opacity-50">
+                    <div class="text-4xl mb-2">👑</div>
+                    <div class="font-bold">Viral King</div>
+                    <div class="text-xs text-gray-400 mt-1">🔒 Verrouillé</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Marketplace -->
+        <div id="tab-marketplace" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="card glass rounded-xl p-6 text-center">
+                    <div class="text-4xl mb-3">📦</div>
+                    <h3 class="font-bold mb-2">Templates Premium</h3>
+                    <p class="text-sm text-gray-400 mb-4">50 templates viraux</p>
+                    <div class="text-2xl font-bold text-yellow-400 mb-4">100 JERCAT</div>
+                    <button onclick="buyItem('templates', 100)" class="w-full btn-primary text-white px-4 py-3 rounded-lg font-semibold">Acheter</button>
+                </div>
+                <div class="card glass rounded-xl p-6 text-center">
+                    <div class="text-4xl mb-3">🤖</div>
+                    <h3 class="font-bold mb-2">1000 Générations</h3>
+                    <p class="text-sm text-gray-400 mb-4">Idées IA illimitées</p>
+                    <div class="text-2xl font-bold text-yellow-400 mb-4">50 JERCAT</div>
+                    <button onclick="buyItem('generations', 50)" class="w-full btn-primary text-white px-4 py-3 rounded-lg font-semibold">Acheter</button>
+                </div>
+                <div class="card glass rounded-xl p-6 text-center border-2 border-yellow-500">
+                    <div class="text-4xl mb-3">🚀</div>
+                    <h3 class="font-bold mb-2">Auto-Pilot</h3>
+                    <p class="text-sm text-gray-400 mb-4">100% automatique</p>
+                    <div class="text-2xl font-bold text-yellow-400 mb-4">200 JERCAT</div>
+                    <button onclick="buyItem('autopilot', 200)" class="w-full btn-gold text-white px-4 py-3 rounded-lg font-semibold">Acheter</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Config
+        const BSC_JERCAT = '0x197CF8951d93325A9333857Ee5330daF7aC4bcCF';
+        let wallet = null;
+        let selectedTone = 'viral';
+        
+        // User Data
+        let user = {
+            level: 1,
+            xp: 0,
+            points: 0,
+            videos: 0,
+            views: 0,
+            viral: 0,
+            streak: 0,
+            jercat: 0
+        };
+
+        // Init
+        window.onload = () => {
+            loadData();
+            updateUI();
+            initCharts();
+            loadTrends();
+        };
+
+        function loadData() {
+            const saved = localStorage.getItem('ghData');
+            if (saved) user = JSON.parse(saved);
+        }
+
+        function saveData() {
+            localStorage.setItem('ghData', JSON.stringify(user));
+        }
+
+        function updateUI() {
+            document.getElementById('totalVideos').textContent = user.videos;
+            document.getElementById('totalViews').textContent = user.views.toLocaleString();
+            document.getElementById('viralVideos').textContent = user.viral;
+            document.getElementById('totalPoints').textContent = user.points;
+            document.getElementById('currentStreak').textContent = user.streak;
+            document.getElementById('userLevel').textContent = user.level;
+            document.getElementById('jercatBalance').textContent = user.jercat.toFixed(2);
+            
+            const reqXP = user.level * 1000;
+            const xpPct = (user.xp / reqXP) * 100;
+            document.getElementById('currentLevel').textContent = user.level;
+            document.getElementById('nextLevel').textContent = user.level + 1;
+            document.getElementById('currentXP').textContent = user.xp;
+            document.getElementById('requiredXP').textContent = reqXP;
+            document.getElementById('userXP').textContent = `${user.xp} / ${reqXP}`;
+            document.getElementById('xpBar').style.width = xpPct + '%';
+            
+            const viralScore = user.videos > 0 ? Math.min(Math.floor((user.viral / user.videos) * 100), 100) : 0;
+            document.getElementById('viralityScore').textContent = viralScore + '%';
+        }
+
+        function addXP(amount) {
+            user.xp += amount;
+            if (user.xp >= user.level * 1000) {
+                user.level++;
+                user.xp = 0;
+                notify('🎉 Level ' + user.level + '!', 'success');
+            }
+            saveData();
+            updateUI();
+        }
+
+        // Wallet
+        async function connectWallet() {
+            if (!window.ethereum) {
+                notify('❌ Installez MetaMask', 'error');
+                return;
+            }
+            try {
+                const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+                wallet = accounts[0];
+                document.getElementById('walletText').textContent = wallet.slice(0,6) + '...';
+                await loadBalance();
+                notify('✅ Wallet connecté', 'success');
+            } catch (e) {
+                notify('❌ Erreur connexion', 'error');
+            }
+        }
+
+        async function loadBalance() {
+            if (!wallet) return;
+            try {
+                const provider = new ethers.providers.Web3Provider(ethereum);
+                const contract = new ethers.Contract(BSC_JERCAT, ['function balanceOf(address) view returns (uint256)'], provider);
+                const bal = await contract.balanceOf(wallet);
+                user.jercat = parseFloat(ethers.utils.formatEther(bal));
+                saveData();
+                updateUI();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Tabs
+        function switchTab(name) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function selectTone(btn, tone) {
+            document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('bg-purple-700'));
+            btn.classList.add('bg-purple-700');
+            selectedTone = tone;
+        }
+
+        // Generator
+        async function generateIdeas() {
+            const theme = document.getElementById('contentTheme').value;
+            if (!theme) return notify('⚠️ Entrez une thématique', 'warning');
+            
+            showLoad();
+            await wait(1500);
+            
+            const ideas = [];
+            for (let i = 0; i < 10; i++) {
+                ideas.push({
+                    title: `${theme} - Secret ${i+1}`,
+                    hook: "Personne ne parle de ça...",
+                    score: 70 + Math.floor(Math.random() * 30),
+                    duration: 30 + Math.floor(Math.random() * 30)
+                });
+            }
+            
+            displayIdeas(ideas);
+            addXP(50);
+            user.points += 10;
+            notify('✨ 10 idées générées!', 'success');
+            hideLoad();
+        }
+
+        function displayIdeas(ideas) {
+            const html = ideas.map((idea, i) => `
+                <div class="glass rounded-lg p-4 mb-3">
+                    <div class="flex justify-between mb-2">
+                        <div class="flex-1">
+                            <div class="font-bold">${idea.title}</div>
+                            <div class="text-sm text-gray-400">"${idea.hook}"</div>
+                        </div>
+                        <div class="text-right ml-4">
+                            <div class="text-sm ${idea.score >= 85 ? 'text-green-400' : 'text-yellow-400'}">
+                                ${idea.score}%
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="createFromIdea(${i})" class="btn-primary text-white px-4 py-2 rounded-lg text-sm w-full">
+                        🎬 Créer
+                    </button>
+                </div>
+            `).join('');
+            
+            document.getElementById('generatedResults').innerHTML = `
+                <div class="card glass rounded-xl p-6">
+                    <h3 class="text-xl font-bold mb-4">💡 Idées Générées</h3>
+                    ${html}
+                </div>
+            `;
+        }
+
+        async function generateVideo() {
+            showLoad();
+            notify('🎬 Création en cours...', 'info');
+            await wait(2000);
+            
+            user.videos++;
+            const views = 1000 + Math.floor(Math.random() * 50000);
+            user.views += views;
+            if (views > 100000) {
+                user.viral++;
+                notify('🔥 VIRAL! ' + views.toLocaleString() + ' vues!', 'success');
+                addXP(500);
+                user.points += 100;
+            } else {
+                addXP(100);
+                user.points += 20;
+                notify('✅ Créée! ' + views.toLocaleString() + ' vues', 'success');
+            }
+            
+            saveData();
+            updateUI();
+            hideLoad();
+        }
+
+        async function fastTrack() {
+            if (user.points < 100) return notify('⚠️ Besoin de 100 points', 'warning');
+            if (!confirm('⚡ Fast Track: 10 vidéos automatiquement?\nCoût: 100 points')) return;
+            
+            user.points -= 100;
+            showLoad();
+            notify('⚡ Création de 10 vidéos...', 'info');
+            
+            for (let i = 0; i < 10; i++) {
+                await wait(500);
+                user.videos++;
+                const views = 500 + Math.floor(Math.random() * 30000);
+                user.views += views;
+                if (views > 100000) user.viral++;
+            }
+            
+            addXP(1000);
+            user.points += 200;
+            notify('🎉 10 vidéos créées!', 'success');
+            saveData();
+            updateUI();
+            hideLoad();
+        }
+
+        async function predictViral() {
+            const idea = document.getElementById('ideaTest').value;
+            if (!idea) return notify('⚠️ Entrez une idée', 'warning');
+            
+            showLoad();
+            await wait(1500);
+            const score = 60 + Math.floor(Math.random() * 40);
+            
+            document.getElementById('viralResult').style.display = 'block';
+            document.getElementById('viralResult').innerHTML = `
+                <div class="glass rounded-lg p-4 text-center">
+                    <div class="text-5xl font-bold ${score >= 85 ? 'text-green-400' : score >= 70 ? 'text-yellow-400' : 'text-red-400'}">
+                        ${score}%
+                    </div>
+                    <div class="text-sm text-gray-400 mt-2">Score de viralité</div>
+                    <div class="mt-3 text-xs ${score >= 85 ? 'text-green-400' : score >= 70 ? 'text-yellow-400' : 'text-red-400'}">
+                        ${score >= 85 ? '🔥 Excellent potentiel!' : score >= 70 ? '👍 Bon potentiel' : '⚠️ À améliorer'}
+                    </div>
+                </div>
+            `;
+            hideLoad();
+        }
+
+        function useTemplate(type) {
+            const templates = {
+                top10: "Top 10 [Sujet] que PERSONNE ne connaît",
+                story: "Histoire VRAIE: [Événement incroyable]",
+                tutorial: "Comment [Action] en 60 secondes"
+            };
+            document.getElementById('contentTheme').value = templates[type];
+            notify('✅ Template appliqué', 'success');
+        }
+
+        function createFromIdea(i) {
+            generateVideo();
+        }
+
+        // Trends
+        async function loadTrends() {
+            await wait(1000);
+            const trends = [
+                { title: "Secret crypto que personne ne connaît", views: "2.4M", viral: true },
+                { title: "Cette astuce va changer votre vie", views: "1.8M", viral: true },
+                { title: "URGENT: Regardez avant suppression", views: "3.1M", viral: true },
+                { title: "J'ai testé pendant 30 jours", views: "1.2M", viral: false },
+                { title: "Les experts cachent ça", views: "2.7M", viral: true }
+            ];
+            
+            const html = trends.map(t => `
+                <div class="glass rounded-lg p-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex-1">
+                            ${t.viral ? '<span class="text-xs bg-red-500 px-2 py-1 rounded mr-2">🔥 VIRAL</span>' : ''}
+                            <div class="font-bold">${t.title}</div>
+                            <div class="text-xs text-gray-400 mt-1">👁️ ${t.views}</div>
+                        </div>
+                        <button onclick="useTrend('${t.title}')" class="btn-primary text-white px-3 py-2 rounded-lg text-sm">Utiliser</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('trendsList').innerHTML = html;
+        }
+
+        function refreshTrends() {
+            document.getElementById('trendsList').innerHTML = '<div class="text-center py-8"><div class="loader mx-auto"></div></div>';
+            loadTrends();
+            notify('✅ Tendances actualisées', 'success');
+        }
+
+        function useTrend(title) {
+            document.getElementById('contentTheme').value = title;
+            switchTab('generator');
+            document.querySelector('[onclick="switchTab(\'generator\')"]').classList.add('active');
+            notify('✅ Tendance appliquée', 'success');
+        }
+
+        // Marketplace
+        function buyItem(item, price) {
+            if (user.jercat < price) return notify('❌ Solde insuffisant', 'error');
+            if (!confirm(`Acheter pour ${price} JERCAT?`)) return;
+            
+            user.jercat -= price;
+            saveData();
+            updateUI();
+            notify('✅ Achat réussi!', 'success');
+            addXP(price * 2);
+        }
+
+        // Charts
+        function initCharts() {
+            const ctxP = document.getElementById('perfChart')?.getContext('2d');
+            if (ctxP) {
+                new Chart(ctxP, {
+                    type: 'line',
+                    data: {
+                        labels: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+                        datasets: [{
+                            label: 'Vues',
+                            data: [1200, 1900, 3000, 5000, 4200, 6800, 8500],
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { labels: { color: '#e2e8f0' } } },
+                        scales: {
+                            y: { ticks: { color: '#94a3b8' } },
+                            x: { ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            }
+
+            const ctxE = document.getElementById('engChart')?.getContext('2d');
+            if (ctxE) {
+                new Chart(ctxE, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Likes', 'Comments', 'Shares'],
+                        datasets: [{
+                            data: [60, 25, 15],
+                            backgroundColor: ['#8b5cf6', '#fbbf24', '#10b981']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { labels: { color: '#e2e8f0' } } }
+                    }
+                });
+            }
+        }
+
+        // Utils
+        function showLoad() {
+            const el = document.createElement('div');
+            el.id = 'loader';
+            el.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            el.innerHTML = '<div class="loader"></div>';
+            document.body.appendChild(el);
+        }
+
+        function hideLoad() {
+            document.getElementById('loader')?.remove();
+        }
+
+        function notify(msg, type = 'info') {
+            const colors = { success: 'border-green-500', error: 'border-red-500', warning: 'border-yellow-500', info: 'border-blue-500' };
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            
+            const el = document.createElement('div');
+            el.className = `notification glass rounded-xl p-4 border-2 ${colors[type]}`;
+            el.innerHTML = `<div class="flex items-center gap-3"><span class="text-2xl">${icons[type]}</span><span>${msg}</span></div>`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 5000);
+        }
+
+        function wait(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+    </script>
+</body>
+</html>
